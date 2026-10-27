@@ -1,7 +1,7 @@
 /* =====================================================================
    CampusEats starter CSS (BICS 3301): complete, Weeks 1 to 11
    Paste ALL of this into src/index.css once, in Week 1, and leave it.
-   Rules for later weeks (cart, forms, login, dashboard, offline banner…)
+   Rules for later weeks (cart, forms, login, dashboard, offline banner...)
    do nothing until you build the components that use them.
    You do not need to write CSS in this course; focus on React.
    ===================================================================== */
@@ -155,3 +155,9 @@ a.card:hover { border-color: var(--green-light); }
   .container { padding: 1rem; }
 }
 
+/* Personal feature: daily special countdown */
+.special-countdown { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; border-left: 4px solid var(--green); }
+.special-countdown .btn { width: auto; padding: 0.55rem 1rem; }
+.special-label { margin: 0; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--green); }
+.special-name { margin: 0.15rem 0; font-weight: 700; font-size: 1.1rem; }
+.special-timer { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
