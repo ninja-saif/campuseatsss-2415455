@@ -161,3 +161,4 @@ a.card:hover { border-color: var(--green-light); }
 .special-label { margin: 0; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--green); }
 .special-name { margin: 0.15rem 0; font-weight: 700; font-size: 1.1rem; }
 .special-timer { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.special-card { border-left: 4px solid var(--green); }

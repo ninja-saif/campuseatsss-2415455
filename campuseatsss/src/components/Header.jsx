@@ -1,13 +1,19 @@
-function Header({ cartCount }) {
+import { NavLink } from 'react-router'
+import { useCart } from '../hooks/useCart.js'
+
+function Header() {
+  const { count } = useCart()
   return (
     <header className="header">
-      <h1 className="logo">CampusEats</h1>
+      <NavLink to="/" className="logo-link">
+        <h1 className="logo">CampusEats</h1>
+      </NavLink>
       <nav className="nav">
-        <a href="#">Vendors</a>
-        <a href="#">My Orders</a>
-        <a href="#" className="cart">
-          Cart <span className="badge">{cartCount}</span>
-        </a>
+        <NavLink to="/" end>Vendors</NavLink>
+        <NavLink to="/orders">My Orders</NavLink>
+        <NavLink to="/cart" className="cart">
+          Cart <span className="badge">{count}</span>
+        </NavLink>
       </nav>
     </header>
   )
