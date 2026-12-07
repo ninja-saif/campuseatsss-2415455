@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
 import { useVendors } from '../hooks/useVendors.js'
+import { useVendorMenus } from '../hooks/useVendorMenus.js'
 import VendorCard from '../components/VendorCard.jsx'
 import SpecialCard from '../components/SpecialCard.jsx'
 import { Loading, ErrorMessage } from '../components/Status.jsx'
@@ -8,17 +9,21 @@ import { Loading, ErrorMessage } from '../components/Status.jsx'
 function HomePage() {
   const { user } = useAuth()
   const { vendors, loading, error, reload } = useVendors()
+  // Menus are subcollections now, so listen to each vendor's menu (signed-in users only).
+  const menus = useVendorMenus(user ? vendors.map((v) => v.id).join('|') : '')
 
   if (loading) return <Loading />
   if (error) return <ErrorMessage message={error} onRetry={reload} />
 
   // Derived: every special item from every vendor, with its vendor.
   const specials = vendors.flatMap((vendor) =>
-    vendor.menu.filter((item) => item.special).map((item) => ({ vendor, item })))
+    (menus[vendor.id] ?? [])
+      .filter((item) => item.special && item.specialEndsAt)
+      .map((item) => ({ vendor, item })))
 
   return (
     <>
-      {specials.length > 0 && (
+      {(!user || specials.length > 0) && (
         <section>
           <h2 className="section-title">
             {user ? `Today's special for ${user.displayName || user.email}` : "Today's specials"}

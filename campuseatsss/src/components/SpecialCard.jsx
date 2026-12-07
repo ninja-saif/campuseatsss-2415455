@@ -1,10 +1,9 @@
 import { Link } from 'react-router'
 import { useCountdown, formatLeft } from '../hooks/useCountdown.js'
 
-// A special on the home page. The whole card links to its vendor page.
+// Home page card for one special. The countdown reads specialEndsAt from Firestore.
 function SpecialCard({ vendor, item }) {
-  const left = useCountdown(item.specialUntil || '21:00')
-  const ended = left === 0
+  const left = useCountdown(item.specialEndsAt)
 
   return (
     <Link to={`/vendor/${vendor.id}`} className="card special-card">
@@ -12,7 +11,7 @@ function SpecialCard({ vendor, item }) {
       <h3>{item.name}</h3>
       <p className="muted">{vendor.name}</p>
       <p className="price">RM {item.price.toFixed(2)}</p>
-      <p className="special-timer">{ended ? 'Ended for today' : `Ends in ${formatLeft(left)}`}</p>
+      <p>{left === 0 ? 'Ended for today' : `Ends in ${formatLeft(left)}`}</p>
     </Link>
   )
 }

@@ -1,10 +1,18 @@
 import { useEffect, useState } from 'react'
 
-function secondsUntil(hhmm) {
-  const [h, m] = hhmm.split(':').map(Number)
-  const end = new Date()
-  end.setHours(h, m, 0, 0)
-  return Math.max(0, Math.floor((end.getTime() - Date.now()) / 1000))
+// Accepts a Firestore Timestamp, a Date, milliseconds, or a "HH:MM" string (today).
+function toMillis(target) {
+  if (target == null) return null
+  if (typeof target === 'number') return target
+  if (typeof target === 'string') {
+    const [h, m] = target.split(':').map(Number)
+    const end = new Date()
+    end.setHours(h, m, 0, 0)
+    return end.getTime()
+  }
+  if (typeof target.toMillis === 'function') return target.toMillis() // Timestamp
+  if (target instanceof Date) return target.getTime()
+  return null
 }
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -16,18 +24,20 @@ export function formatLeft(total) {
   return `${pad(h)}:${pad(m)}:${pad(s)}`
 }
 
-// Seconds left until today's HH:MM, updated every second. Stops at 0.
-export function useCountdown(hhmm) {
-  const [left, setLeft] = useState(() => secondsUntil(hhmm))
+// Seconds left until `target`. Ticks every second; the interval is cleaned up.
+export function useCountdown(target) {
+  const endMs = toMillis(target)
+  const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
+    if (endMs === null || endMs <= Date.now()) return // nothing left to count
     const id = setInterval(() => {
-      const next = secondsUntil(hhmm)
-      setLeft(next)
-      if (next === 0) clearInterval(id)
+      const t = Date.now()
+      setNow(t)
+      if (t >= endMs) clearInterval(id)
     }, 1000)
-    return () => clearInterval(id) // cleanup on unmount or when hhmm changes
-  }, [hhmm])
+    return () => clearInterval(id) // cleanup: unmount or a new end time
+  }, [endMs])
 
-  return left
+  return endMs === null ? 0 : Math.max(0, Math.floor((endMs - now) / 1000))
 }

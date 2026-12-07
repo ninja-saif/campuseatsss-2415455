@@ -4,7 +4,7 @@ import { useCountdown, formatLeft } from '../hooks/useCountdown.js'
 
 // The live part only exists for signed-in users, so no timer runs for guests.
 function LiveSpecial({ item, name, onAdd }) {
-  const left = useCountdown(item.specialUntil || '21:00')
+  const left = useCountdown(item.specialEndsAt) // a Firestore Timestamp
   const ended = left === 0
 
   return (
