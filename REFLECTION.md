@@ -25,3 +25,28 @@ CampusEats with my own shop (Aizen, KLCC). Components and props, lists with keys
 ## What I still find hard
 - Remembering which hook goes where (state vs effect vs context) without looking at my own code.
 - Deciding when something should be lifted to a parent or moved into Context.
+
+
+## Week 5: Firebase Authentication
+
+- **Auth state lives in one place.** `AuthProvider` listens with `onAuthStateChanged` and shares `user` and `loading` through context, so any component reads it with `useAuth()` instead of passing props.
+- **Protected routes.** `ProtectedRoute` waits for `loading`, then sends guests to `/login` and brings them back to the page they wanted. Cart and Orders are inside it.
+- **A race I had to handle.** After login, the redirect could run before the auth listener updated `user`, so the protected page bounced me back to login. I fixed it by calling `setUser(credential.user)` straight after `signInWithEmailAndPassword` and the Google sign-in.
+- **Friendly errors.** `authErrors.js` turns Firebase codes such as `auth/invalid-credential` and `auth/email-already-in-use` into plain messages.
+- **Secrets stay out of Git.** The Firebase config is in `.env.local`, which `.gitignore` excludes, and I never commit it.
+- **Bugs I hit:** `useCart` import missing in `Header.jsx`, and `App.jsx` unsaved, which crashed the app with "useAuth must be used inside AuthProvider".
+- **Personal feature:** the daily special is shown only to logged-in users, and guests see "Log in to see today's special".
+
+
+## Week 6: Cloud Firestore
+
+**1. What happens from "Place order" to the Orders page?**
+In `CartPage`, `handlePlaceOrder` calls `placeOrders(user, cart, details)` in `services/orders.js`. It groups the cart lines by `vendorId` and writes one order document per vendor in a single `writeBatch`, with `status: 'Received'` and `createdAt: serverTimestamp()`. Then `clearCart()` empties the cart and `navigate('/orders')` opens the Orders page. `OrdersPage` uses `useMyOrders`, which calls `subscribeToMyOrders` (an `onSnapshot` query on `studentUid`). Firestore pushes the new orders to the page, so there is no `setOrders` in the place-order code: the listener updates the state itself.
+
+**2. Why is `orders` a top-level collection, and why copy `vendorName`, item name and price into the order?**
+Orders belong to a student and to a vendor, not inside one menu, and a top-level collection lets me query all of one student's orders with `where('studentUid', '==', uid)`. The vendor name, item names and prices are copied into the order so it stays a record of what was bought and at what price, even if the vendor later renames the shop or changes a price.
+
+**3. Personal feature (digit 5, daily special with countdown): where is it stored and what reads it?**
+It is stored at `vendors/{vendorId}/menu/{itemId}` with `special: true` and `specialEndsAt` (a Firestore Timestamp). `useVendorMenus` and `useVendor` read it with `onSnapshot`, and `useCountdown(item.specialEndsAt)` in `SpecialBanner` and `SpecialCard` turns it into the live "Ends in HH:MM:SS". Changing `specialEndsAt` in the console updates the countdown without a refresh.
+
+**Bug I hit:** the first seed failed with "Missing or insufficient permissions" because the Firestore rules were not open. I changed the rules to allow read and write for now (test mode) and seeding worked. I also had a duplicate `useNavigate` import in `CartPage.jsx` after merging the new code into my old file, which I removed.

@@ -1,10 +1,10 @@
 import { CartContext } from './cart-context.js'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
 
-// Owns the cart and the orders, and shares them with every component inside it.
+// Owns the cart and shares it with every component inside it.
+// Orders now live in Firestore (see services/orders.js), not here.
 export function CartProvider({ children }) {
   const [cart, setCart] = useLocalStorage('campuseats-cart', []) // { item, qty }
-  const [orders, setOrders] = useLocalStorage('campuseats-orders', [])
 
   function addToCart(item) {
     setCart((prev) => {
@@ -29,26 +29,16 @@ export function CartProvider({ children }) {
     setCart((prev) => prev.filter((line) => line.item.id !== itemId))
   }
 
-  // details = { name, mahallah, pickupTime } from CheckoutForm
-  function placeOrder(details) {
-    const order = {
-      id: `ord-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      ...details,
-      lines: cart,
-      total: cart.reduce((sum, line) => sum + line.item.price * line.qty, 0),
-    }
-    setOrders((prev) => [order, ...prev]) // newest first
+  function clearCart() {
     setCart([])
-    return order
   }
 
   const count = cart.reduce((sum, line) => sum + line.qty, 0)
   const total = cart.reduce((sum, line) => sum + line.item.price * line.qty, 0)
 
   const value = {
-    cart, orders, count, total,
-    addToCart, changeQty, removeFromCart, placeOrder,
+    cart, count, total,
+    addToCart, changeQty, removeFromCart, clearCart,
   }
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }

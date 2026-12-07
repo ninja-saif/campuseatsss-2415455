@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
+import { subscribeToVendors } from '../services/vendors.js'
 
-// Hides the Week 3 fetch / loading / error logic behind one call.
 export function useVendors() {
   const [vendors, setVendors] = useState([])
   const [loading, setLoading] = useState(true)
@@ -8,25 +8,14 @@ export function useVendors() {
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    const controller = new AbortController()
-
-    fetch('/api/vendors.json', { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json()
-      })
-      .then(setVendors)
-      .catch((err) => {
-        if (err.name !== 'AbortError') setError(err.message)
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
-
-    return () => controller.abort()
+    const unsubscribe = subscribeToVendors(
+      (data) => { setVendors(data); setLoading(false) },
+      (err) => { setError(err.message); setLoading(false) },
+    )
+    return unsubscribe // stop listening when the component unmounts
   }, [reloadKey])
 
-  const reload = () => {
+  function reload() {
     setError(null)
     setLoading(true)
     setReloadKey((k) => k + 1)

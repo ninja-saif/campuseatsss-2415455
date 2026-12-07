@@ -1,40 +1,30 @@
 import { Link, useParams } from 'react-router'
-import { useVendors } from '../hooks/useVendors.js'
+import { useVendor } from '../hooks/useVendor.js'
 import { useCart } from '../hooks/useCart.js'
 import MenuList from '../components/MenuList.jsx'
 import SpecialBanner from '../components/SpecialBanner.jsx'
 import { Loading, ErrorMessage } from '../components/Status.jsx'
 
 function VendorPage() {
-  const { id } = useParams() // /vendor/kafe-ali gives id = 'kafe-ali'
-  const { vendors, loading, error, reload } = useVendors()
+  const { id } = useParams()
+  const { vendor, menu, loading, error } = useVendor(id)
   const { addToCart } = useCart()
 
   if (loading) return <Loading />
-  if (error) return <ErrorMessage message={error} onRetry={reload} />
+  if (error) return <ErrorMessage message={error} onRetry={() => window.location.reload()} />
+  if (!vendor) return <p>Vendor not found. <Link to="/">Back to vendors</Link></p>
 
-  const vendor = vendors.find((v) => v.id === id)
-
-  if (!vendor) {
-    return (
-      <section>
-        <h2 className="section-title">Vendor not found</h2>
-        <p className="muted">
-          There is no vendor called "{id}". <Link to="/">Back to vendors</Link>
-        </p>
-      </section>
-    )
-  }
-
-  const special = vendor.menu.find((item) => item.special)
+  // Each cart line must know its vendor, so orders can be split per vendor.
+  const items = menu.map((item) => ({ ...item, vendorName: vendor.name }))
+  const special = items.find((item) => item.special && item.specialEndsAt)
 
   return (
     <section>
-      <p><Link to="/">&larr; All vendors</Link></p>
+      <p><Link to="/">← All vendors</Link></p>
       <h2 className="section-title">{vendor.name}</h2>
-      <p className="muted">{vendor.location} &middot; {vendor.openHours}</p>
+      <p className="muted">{vendor.location} · {vendor.openHours}</p>
       {special && <SpecialBanner key={special.id} item={special} onAdd={addToCart} />}
-      <MenuList items={vendor.menu} />
+      <MenuList items={items} />
     </section>
   )
 }
