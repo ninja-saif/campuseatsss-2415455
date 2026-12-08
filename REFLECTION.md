@@ -41,12 +41,34 @@ CampusEats with my own shop (Aizen, KLCC). Components and props, lists with keys
 ## Week 6: Cloud Firestore
 
 **1. What happens from "Place order" to the Orders page?**
-In `CartPage`, `handlePlaceOrder` calls `placeOrders(user, cart, details)` in `services/orders.js`. It groups the cart lines by `vendorId` and writes one order document per vendor in a single `writeBatch`, with `status: 'Received'` and `createdAt: serverTimestamp()`. Then `clearCart()` empties the cart and `navigate('/orders')` opens the Orders page. `OrdersPage` uses `useMyOrders`, which calls `subscribeToMyOrders` (an `onSnapshot` query on `studentUid`). Firestore pushes the new orders to the page, so there is no `setOrders` in the place-order code: the listener updates the state itself.
+When I press Place order, `handlePlaceOrder` in `CartPage` calls `placeOrders` in `services/orders.js`. That function groups the cart by vendor and saves one order per vendor in a single batch, so either all orders are saved or none. Each order starts with status `Received` and a server timestamp. After that the cart is cleared and I go to `/orders`. The Orders page uses `useMyOrders`, which listens to Firestore with `onSnapshot`. When the new orders are saved, Firestore sends them to the page by itself, so I never call `setOrders` after placing an order.
 
-**2. Why is `orders` a top-level collection, and why copy `vendorName`, item name and price into the order?**
-Orders belong to a student and to a vendor, not inside one menu, and a top-level collection lets me query all of one student's orders with `where('studentUid', '==', uid)`. The vendor name, item names and prices are copied into the order so it stays a record of what was bought and at what price, even if the vendor later renames the shop or changes a price.
+**2. Why is `orders` a top-level collection, and why copy `vendorName`, item names and prices into the order?**
+An order belongs to a student and a vendor, not to one menu. A top-level collection lets me ask for "all orders where `studentUid` is mine" in one query. I copy the vendor name, item names and prices into the order so it stays a record of what was bought. If the vendor renames the shop or changes a price later, the old order does not change.
 
-**3. Personal feature (digit 5, daily special with countdown): where is it stored and what reads it?**
-It is stored at `vendors/{vendorId}/menu/{itemId}` with `special: true` and `specialEndsAt` (a Firestore Timestamp). `useVendorMenus` and `useVendor` read it with `onSnapshot`, and `useCountdown(item.specialEndsAt)` in `SpecialBanner` and `SpecialCard` turns it into the live "Ends in HH:MM:SS". Changing `specialEndsAt` in the console updates the countdown without a refresh.
+**3. Personal feature (5, daily special with countdown)**
+The special is saved on the menu item at `vendors/{vendorId}/menu/{itemId}` with `special: true` and `specialEndsAt` (a Firestore Timestamp). `useVendorMenus` reads it live, and `useCountdown(item.specialEndsAt)` turns it into "Ends in HH:MM:SS" in `SpecialBanner` and `SpecialCard`. When I change `specialEndsAt` in the console, the countdown updates without a refresh.
 
-**Bug I hit:** the first seed failed with "Missing or insufficient permissions" because the Firestore rules were not open. I changed the rules to allow read and write for now (test mode) and seeding worked. I also had a duplicate `useNavigate` import in `CartPage.jsx` after merging the new code into my old file, which I removed.
+**Bugs I hit:** My first seed failed with "Missing or insufficient permissions" because the rules were not open, so I opened them. After merging new code into `CartPage.jsx` I had a duplicate `useNavigate` import, which I removed.
+
+## Week 7: Roles, Security Rules and Cloud Storage
+
+**1. One rule explained line by line.**
+The vendor's update rule for orders:
+`allow update: if signedIn() && resource.data.vendorOwnerUid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);`
+`signedIn()` checks that someone is logged in. `resource.data.vendorOwnerUid == request.auth.uid` checks that the logged-in person is the owner of the shop this order belongs to, so students and other vendors are stopped here. The last part, `diff(...).affectedKeys().hasOnly(['status'])`, allows changing only the `status` field, so even the right vendor cannot change the items or the total. If any one of the three conditions is false, Firestore denies the update.
+
+**2. Who can read and write what.**
+| Collection | Who reads | Who writes |
+|---|---|---|
+| users | the user themself and admins | the user can create their own profile as a student and update it without changing their role; admins can update and delete |
+| vendors | anyone can read approved shops; owners and admins can read the others | a user can apply for a shop (not approved yet); the owner can update their shop but not change `approved` or `ownerUid`; admins can do everything |
+| menu | anyone | only the shop owner or an admin |
+| orders | the student who placed it, the vendor who owns it, and admins | a student can create their own order; the vendor can change only `status`; the student can change only `pickupTime` or cancel, and only while the order is `Received` |
+
+**3. Why is hiding the vendor buttons in React not enough?**
+Hiding buttons only changes what the page shows. Anyone can open the browser console (F12) or call Firestore directly and try to change a menu price, because code running in the browser cannot be trusted. What really stops them are the Firestore rules, because Google checks every request on its own servers. The menu rule only lets the shop owner or an admin write, so a student gets `permission-denied`. I proved this in the Rules Playground.
+
+**Personal feature (5) in Week 7:** the vendor sets today's special and its end time from the dashboard (`SpecialControl`), which writes `special` and `specialEndsAt` on the menu item. The menu rule lets only the shop owner or an admin write, and I showed a student being denied in the Playground (`fig-3-2-feature-rule.png`).
+
+**Bugs I hit:** The dashboard could pick the wrong shop, because the vendor application created a second shop document. I deleted it and set `ownerUid` on my own shop, Aizen. I also forgot an admin password, so I registered a new account and set its role to admin in the console.

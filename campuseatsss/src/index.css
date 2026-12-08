@@ -168,3 +168,10 @@ a.card:hover { border-color: var(--green-light); }
 .order-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.6rem; }
 .order-actions input { width: auto; }
 .btn-small { padding: 0.3rem 0.8rem; font-size: 0.85rem; }
+.dash-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1rem; margin-top: 1rem; }
+@media (max-width: 700px) { .dash-grid { grid-template-columns: 1fr; } }
+.cart-line { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid #eef0f3; }
+.tag { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; background: #eef0f3; font-size: 0.8rem; margin: 0; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.special-set { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; width: 100%; }
+.special-set input { width: auto; }
