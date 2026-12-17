@@ -1,5 +1,4 @@
 # REFLECTION.md
-
 Student: Insan Ali Saiful Ali (2415455), BICS 3301 Section 03
 
 ## What I built (Weeks 1-4)
@@ -72,3 +71,21 @@ Hiding buttons only changes what the page shows. Anyone can open the browser con
 **Personal feature (5) in Week 7:** the vendor sets today's special and its end time from the dashboard (`SpecialControl`), which writes `special` and `specialEndsAt` on the menu item. The menu rule lets only the shop owner or an admin write, and I showed a student being denied in the Playground (`fig-3-2-feature-rule.png`).
 
 **Bugs I hit:** The dashboard could pick the wrong shop, because the vendor application created a second shop document. I deleted it and set `ownerUid` on my own shop, Aizen. I also forgot an admin password, so I registered a new account and set its role to admin in the console.
+
+
+## Week 8: Performance, Testing and Firebase Hosting
+
+**1. My tests (12 tests, all passing with `npm run test:run`)**
+- `validateCheckout` (3 tests): accepts a valid order, reports every missing field, and rejects a pickup time outside opening hours. It would catch a bug where an empty name or a 11 pm pickup is accepted.
+- `MenuItemCard` (3 tests): shows the name and the price with two decimals, calls `onAdd` with the item when Add to cart is clicked, and disables the button when the item is sold out. It would catch a wrong price format or a sold-out dish that can still be ordered.
+- `ProtectedRoute` (2 tests): a guest is sent to the login page and a signed-in user sees the page. It mocks `useAuth`, so no real Firebase is used. It would catch a bug that lets a guest open the Orders page.
+- Personal feature, `features.test.js` (4 tests, with `vi.useFakeTimers`): the countdown shows "2 h 5 min", "under 1 min" and "ended", and never goes below zero. It would catch a wrong countdown or a negative time after the special has ended.
+
+**2. Deployment**
+I ran `npm run build`, then `firebase login`, and created `firebase.json` with `"public": "dist"` and a rewrite of every path to `/index.html`, plus `.firebaserc` for my project `campuseatsss-2415455`. Then `npm run deploy` uploaded the app and my `firestore.rules`. My live URL is https://campuseatsss-2415455.web.app. Problem I hit: `firebase init hosting` failed with "Failed to make request to gstatic.com/firebasejs/releases.json" and created no files, because my network cut the connection. I fixed it by creating `firebase.json` and `.firebaserc` by hand and running `npm run deploy`, which worked. The rewrite in `firebase.json` is what makes a deep link like `/orders` open directly instead of giving a 404.
+
+**3. Performance**
+With the React Profiler I found that every `MenuItemCard` re-rendered when I added one item to the cart, because `VendorPage` created new item objects on every render, which defeated `memo`. I wrapped the list in `useMemo`, and the other cards were skipped (the commit went from 10.7 ms to 3.5 ms). I also used `useCallback` for the cart functions and `React.lazy` so the dashboard, admin and seed pages are separate files in the build.
+
+**4. One decision from Weeks 5–8 I would make differently** (change this to your own opinion)
+I would put `ownerUid` and `vendorOwnerUid` into my data model from Week 6, instead of adding them in Week 7. Adding them later meant I had to re-seed my shops, fix `ownerUid` by hand, and place new orders because old orders could not be found by the vendor. Planning who owns each document from the start, together with the security rules, would have saved time.
