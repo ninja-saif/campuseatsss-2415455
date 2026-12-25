@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { setTodaysSpecial, clearSpecial } from '../services/vendors.js'
-import { useCountdown } from '../hooks/useCountdown.js'
+import { useCountdown, formatLeft } from '../hooks/useCountdown.js'
 import { describeLeft } from '../features.js'
 
 // Personal feature (Week 7): the vendor sets today's special and its end time.
