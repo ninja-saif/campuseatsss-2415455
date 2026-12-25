@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
 import { useVendors } from '../hooks/useVendors.js'
 import { useVendorMenus } from '../hooks/useVendorMenus.js'
@@ -8,6 +8,8 @@ import { Loading, ErrorMessage } from '../components/Status.jsx'
 
 function HomePage() {
   const { user } = useAuth()
+  const [params] = useSearchParams()
+  const onlySpecial = params.get('special') === '1'
   const { vendors, loading, error, reload } = useVendors()
   // Menus are subcollections now, so listen to each vendor's menu (signed-in users only).
   const menus = useVendorMenus(user ? vendors.map((v) => v.id).join('|') : '')
@@ -43,14 +45,23 @@ function HomePage() {
         </section>
       )}
 
-      <section>
-        <h2 className="section-title">Choose a vendor</h2>
-        <div className="vendor-grid">
-          {vendors.map((vendor) => (
-            <VendorCard key={vendor.id} vendor={vendor} />
-          ))}
-        </div>
-      </section>
+      {onlySpecial ? (
+        <>
+          {user && specials.length === 0 && (
+            <p className="muted">No special is running today.</p>
+          )}
+          <p><Link to="/">See all vendors</Link></p>
+        </>
+      ) : (
+        <section>
+          <h2 className="section-title">Choose a vendor</h2>
+          <div className="vendor-grid">
+            {vendors.map((vendor) => (
+              <VendorCard key={vendor.id} vendor={vendor} />
+            ))}
+          </div>
+        </section>
+      )}
     </>
   )
 }
