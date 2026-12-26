@@ -9,6 +9,9 @@ function LiveSpecial({ item, name, onAdd }) {
 
   return (
     <div className="card special-countdown">
+      {item.imageUrl && (
+        <img className="special-image" src={item.imageUrl} alt={item.name} loading="lazy" />
+      )}
       <div>
         <p className="special-label">Today's special for {name}</p>
         <p className="special-name">{item.name} <span className="muted">RM {item.price.toFixed(2)}</span></p>

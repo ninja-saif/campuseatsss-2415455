@@ -7,6 +7,9 @@ function SpecialCard({ vendor, item }) {
 
   return (
     <Link to={`/vendor/${vendor.id}`} className="card special-card">
+      {item.imageUrl && (
+        <img className="special-image" src={item.imageUrl} alt={item.name} loading="lazy" />
+      )}
       <p className="special-label">Daily special</p>
       <h3>{item.name}</h3>
       <p className="muted">{vendor.name}</p>
