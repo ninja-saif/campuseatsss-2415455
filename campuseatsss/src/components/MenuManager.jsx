@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useSubscription } from '../hooks/useSubscription.js'
+import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 import { subscribeToMenu, addMenuItem, setItemAvailable, deleteMenuItem } from '../services/vendors.js'
 import SpecialControl from './SpecialControl.jsx'
 
@@ -9,6 +10,8 @@ function MenuManager({ vendorId }) {
   const { data: menu } = useSubscription(subscribeToMenu, [vendorId], [])
   const [values, setValues] = useState(EMPTY)
   const [error, setError] = useState('')
+  const [note, setNote] = useState('')
+  const online = useOnlineStatus()
   const handleChange = (e) => setValues((prev) => ({ ...prev, [e.target.name]: e.target.value }))
 
   async function handleAdd(e) {
@@ -16,7 +19,16 @@ function MenuManager({ vendorId }) {
     const price = Number(values.price)
     if (!values.name.trim() || !(price > 0)) return setError('Name and a price above 0 are required.')
     setError('')
-    try { await addMenuItem(vendorId, { ...values, name: values.name.trim(), price }); setValues(EMPTY) }
+    setNote('')
+    const item = { ...values, name: values.name.trim(), price }
+    // Offline: do not wait. Firestore keeps it on the phone and sends it later.
+    if (!online) {
+      addMenuItem(vendorId, item).catch((err) => console.error('Not sent:', err))
+      setValues(EMPTY)
+      setNote('Saved on this device. It will sync when you are back online.')
+      return
+    }
+    try { await addMenuItem(vendorId, item); setValues(EMPTY) }
     catch (err) { setError(err.message) }
   }
 
@@ -40,6 +52,7 @@ function MenuManager({ vendorId }) {
             type={f === 'price' ? 'number' : 'text'} value={values[f]} onChange={handleChange} />
         ))}
         {error && <p className="field-error" role="alert">{error}</p>}
+        {note && <p className="muted" role="status">{note}</p>}
         <button type="submit" className="btn">Add item</button>
       </form>
     </div>

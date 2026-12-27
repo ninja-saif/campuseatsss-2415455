@@ -1,3 +1,4 @@
+import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
@@ -7,6 +8,7 @@ import CartItem from '../components/CartItem.jsx'
 import CheckoutForm from '../components/CheckoutForm.jsx'
 
 function CartPage() {
+  const online = useOnlineStatus()
   const { cart, total, changeQty, removeFromCart, clearCart } = useCart()
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -15,8 +17,15 @@ function CartPage() {
   // Writing happens in an event handler, not in useEffect.
   async function handlePlaceOrder(details) {
     setError('')
+    // Offline: do not wait. Firestore keeps the order on the phone, sends it later.
+    if (!online) {
+      placeOrders(user, cart, details).catch((err) => console.error('Not sent:', err))
+      clearCart()
+      navigate('/orders')
+      return
+    }
     try {
-      await placeOrders(user, cart, details)
+      await placeOrders(user, cart, details) // online: wait, so errors can be shown
       clearCart()
       navigate('/orders')
     } catch (err) {

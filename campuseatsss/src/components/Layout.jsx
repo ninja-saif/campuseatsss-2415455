@@ -1,3 +1,4 @@
+import OfflineBanner from './OfflineBanner.jsx'
 import { Suspense } from 'react'
 import { Outlet } from 'react-router'
 import Header from './Header.jsx'
@@ -10,6 +11,7 @@ function Layout() {
   return (
     <>
       <Header />
+      <OfflineBanner />
       <main className="container">
         <Suspense fallback={<Loading />}>
           <Outlet />
