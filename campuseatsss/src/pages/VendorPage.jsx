@@ -1,3 +1,4 @@
+
 import { useMemo } from 'react'
 import { Link, useParams } from 'react-router'
 import { useVendor } from '../hooks/useVendor.js'
@@ -8,33 +9,57 @@ import { Loading, ErrorMessage } from '../components/Status.jsx'
 
 function VendorPage() {
   const { id } = useParams()
-  const { vendor, menu, loading, error } = useVendor(id)
+  const { vendor, menu, loading, error, fromCache } = useVendor(id)
   const { addToCart } = useCart()
 
-  // useMemo: the same item objects until the menu or the vendor really changes,
-  // so memo(MenuItemCard) can skip the cards that did not change.
-  // Each cart line must know its vendor, so orders can be split per vendor.
+  // Attach vendor information to each menu item.
+  // This allows orders to be separated by vendor.
   const items = useMemo(
-    () => menu.map((item) => ({
-      ...item,
-      vendorName: vendor?.name,
-      vendorOwnerUid: vendor?.ownerUid ?? null,
-    })),
+    () =>
+      menu.map((item) => ({
+        ...item,
+        vendorName: vendor?.name,
+        vendorOwnerUid: vendor?.ownerUid ?? null,
+      })),
     [menu, vendor],
   )
 
   if (loading) return <Loading />
-  if (error) return <ErrorMessage message={error} onRetry={() => window.location.reload()} />
-  if (!vendor) return <p>Vendor not found. <Link to="/">Back to vendors</Link></p>
 
-  const special = items.find((item) => item.special && item.specialEndsAt)
+  if (error) {
+    return (
+      <ErrorMessage
+        message={error}
+        onRetry={() => window.location.reload()}
+      />
+    )
+  }
+
+  if (!vendor) {
+    return (
+      <p>
+        Vendor not found. <Link to="/">Back to vendors</Link>
+      </p>
+    )
+  }
+
+  // Find the vendor's special item.
+  const special = items.find(
+    (item) => item.special && item.specialEndsAt
+  )
 
   return (
     <section>
-      <p><Link to="/">← All vendors</Link></p>
+      <p>
+        <Link to="/">← All vendors</Link>
+      </p>
+
       <h2 className="section-title">{vendor.name}</h2>
-      <p className="muted">{vendor.location} · {vendor.openHours}</p>
-      {special && <SpecialBanner key={special.id} item={special} onAdd={addToCart} />}
+
+      <p className="muted">
+        {vendor.location} · {vendor.openHours}
+      </p>
+      {special && <SpecialBanner key={special.id} item={special} onAdd={addToCart} fromCache={fromCache} />}
       <MenuList items={items} />
     </section>
   )

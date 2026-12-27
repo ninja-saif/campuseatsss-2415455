@@ -2,7 +2,8 @@ import { Link } from 'react-router'
 import { useCountdown, formatLeft } from '../hooks/useCountdown.js'
 
 // Home page card for one special. The countdown reads specialEndsAt from Firestore.
-function SpecialCard({ vendor, item }) {
+// fromCache = the data is the saved copy from the last visit, so it may be out of date.
+function SpecialCard({ vendor, item, fromCache }) {
   const left = useCountdown(item.specialEndsAt)
 
   return (
@@ -15,6 +16,7 @@ function SpecialCard({ vendor, item }) {
       <p className="muted">{vendor.name}</p>
       <p className="price">RM {item.price.toFixed(2)}</p>
       <p>{left === 0 ? 'Ended for today' : `Ends in ${formatLeft(left)}`}</p>
+      {fromCache && <p className="cache-note">Saved copy: this special may have changed.</p>}
     </Link>
   )
 }

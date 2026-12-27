@@ -1,3 +1,4 @@
+import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
 import { useVendors } from '../hooks/useVendors.js'
@@ -7,14 +8,19 @@ import SpecialCard from '../components/SpecialCard.jsx'
 import { Loading, ErrorMessage } from '../components/Status.jsx'
 
 function HomePage() {
+  const online = useOnlineStatus()
   const { user } = useAuth()
   const [params] = useSearchParams()
   const onlySpecial = params.get('special') === '1'
   const { vendors, loading, error, reload } = useVendors()
   // Menus are subcollections now, so listen to each vendor's menu (signed-in users only).
-  const menus = useVendorMenus(user ? vendors.map((v) => v.id).join('|') : '')
+  const { menus, cacheById } = useVendorMenus(user ? vendors.map((v) => v.id).join('|') : '')
 
   if (loading) return <Loading />
+  // Offline on the very first visit: nothing is cached yet
+  if (!online && vendors.length === 0) {
+    return <p className="muted">Connect once to download the menus.</p>
+  }
   if (error) return <ErrorMessage message={error} onRetry={reload} />
 
   // Derived: every special item from every vendor, with its vendor.
@@ -33,7 +39,7 @@ function HomePage() {
           <div className="vendor-grid">
             {user ? (
               specials.map(({ vendor, item }) => (
-                <SpecialCard key={item.id} vendor={vendor} item={item} />
+                <SpecialCard key={item.id} vendor={vendor} item={item} fromCache={cacheById[vendor.id]} />
               ))
             ) : (
               <Link to="/login" state={{ from: '/' }} className="card special-card">

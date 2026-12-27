@@ -20,15 +20,6 @@ export function subscribeToVendor(vendorId, onData, onError) {
   )
 }
 
-// Menus are a subcollection: vendors/{vendorId}/menu/{itemId}
-export function subscribeToMenu(vendorId, onData, onError) {
-  return onSnapshot(
-    collection(db, 'vendors', vendorId, 'menu'),
-    (snapshot) => onData(snapshot.docs.map((d) => ({ id: d.id, vendorId, ...d.data() }))),
-    onError,
-  )
-}
-
 export function subscribeToMyVendor(uid, onData, onError) {
   const q = query(collection(db, 'vendors'), where('ownerUid', '==', uid))
   return onSnapshot(q, (s) => onData(list(s)[0] ?? null), onError)
@@ -102,4 +93,19 @@ export async function seedDemoData(vendors) {
     }
   }
   await batch.commit()
+}
+
+// Menus are a subcollection: vendors/{vendorId}/menu/{itemId}
+// onData(items, fromCache): fromCache = this copy is from the last visit.
+export function subscribeToMenu(vendorId, onData, onError) {
+  return onSnapshot(
+    collection(db, 'vendors', vendorId, 'menu'),
+    { includeMetadataChanges: true }, // run again when live data replaces the saved copy
+    (snapshot) =>
+      onData(
+        snapshot.docs.map((d) => ({ id: d.id, vendorId, ...d.data() })),
+        snapshot.metadata.fromCache,
+      ),
+    onError,
+  )
 }
